@@ -1,0 +1,346 @@
+# Question 1.1
+# Implementation of Activation Functions, Their Derivatives, and Softmax
+# Author: Jayavelan
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+# -------------------------------
+# Activation Functions
+# -------------------------------
+
+def sigmoid(x):
+    return 1 / (1 + np.exp(-x))
+
+def sigmoid_derivative(x):
+    s = sigmoid(x)
+    return s * (1 - s)
+
+def tanh(x):
+    return np.tanh(x)
+
+def tanh_derivative(x):
+    return 1 - np.tanh(x)**2
+
+def relu(x):
+    return np.maximum(0, x)
+
+def relu_derivative(x):
+    return np.where(x > 0, 1, 0)
+
+def leaky_relu(x, alpha=0.01):
+    return np.maximum(alpha * x, x)
+
+def leaky_relu_derivative(x, alpha=0.01):
+    return np.where(x > 0, 1, alpha)
+
+# -------------------------------
+# Visualization
+# -------------------------------
+
+x = np.linspace(-10, 10, 400)
+
+plt.figure(figsize=(12, 8))
+
+plt.plot(x, sigmoid(x), label="Sigmoid")
+plt.plot(x, tanh(x), label="Tanh")
+plt.plot(x, relu(x), label="ReLU")
+plt.plot(x, leaky_relu(x), label="Leaky ReLU")
+
+plt.title("Activation Functions")
+plt.xlabel("x")
+plt.ylabel("f(x)")
+plt.legend()
+plt.grid(True)
+plt.show()
+
+# -------------------------------
+# Softmax Function
+# -------------------------------
+
+def softmax(z):
+    exp_z = np.exp(z)
+    return exp_z / np.sum(exp_z)
+
+def stable_softmax(z):
+    z_shifted = z - np.max(z)
+    exp_z = np.exp(z_shifted)
+    return exp_z / np.sum(exp_z)
+
+# Given logits
+Z = np.array([2.0, 1.0, 0.1])
+
+# Compute softmax
+softmax_output = softmax(Z)
+stable_softmax_output = stable_softmax(Z)
+
+# -------------------------------
+# Output
+# -------------------------------
+
+print("Logits:", Z)
+print("\nSoftmax Output:")
+print(softmax_output)
+print("Sum of Softmax Probabilities:", np.sum(softmax_output))
+
+print("\nStable Softmax Output:")
+print(stable_softmax_output)
+print("Sum of Stable Softmax Probabilities:", np.sum(stable_softmax_output))
+
+
+
+
+
+
+
+1.2
+import numpy as np
+
+# -------------------------------
+# Define the two functions
+# -------------------------------
+
+def func_1(x):
+    return 3*x**2 + 12*x + 7
+
+def func_2(x):
+    return 2*x**4 - 8*x**2 + 5
+
+# -------------------------------
+# Curvature checking function
+# -------------------------------
+
+def check_curvature(f, points):
+    h = 0.001
+    results = []
+
+    for x in points:
+        f_double_prime = (f(x + h) - 2*f(x) + f(x - h)) / (h**2)
+        results.append(f_double_prime)
+
+    results = np.array(results)
+
+    if np.all(results > 0):
+        return "Strictly Convex"
+    elif np.any(results < 0) and np.any(results > 0):
+        return "Non-Convex (Contains Local Minima)"
+    else:
+        return "Concave or Linear"
+
+# -------------------------------
+# Testing the functions
+# -------------------------------
+
+test_points = np.linspace(-5, 5, 20)
+
+print("Equation 1 Analysis:", check_curvature(func_1, test_points))
+print("Equation 2 Analysis:", check_curvature(func_2, test_points))
+
+
+
+1.2.2
+import numpy as np
+
+# -------------------------------
+# Define the function
+# -------------------------------
+
+def f(x):
+    return x**2
+
+# Derivative of the function
+def df(x):
+    return 2*x
+
+# -------------------------------
+# Gradient Descent Algorithm
+# -------------------------------
+
+def gradient_descent(start_x, lr, iterations):
+    x = start_x
+    history = []
+
+    for i in range(iterations):
+        grad = df(x)
+        x = x - lr * grad
+        history.append(x)
+
+    return history
+
+# -------------------------------
+# Parameters
+# -------------------------------
+
+start_x = 10
+iterations = 20
+
+learning_rates = [0.01, 0.1, 0.9]
+
+# -------------------------------
+# Run Gradient Descent
+# -------------------------------
+
+for lr in learning_rates:
+    path = gradient_descent(start_x, lr, iterations)
+    print(f"\nLearning Rate: {lr}")
+    print("Final x value:", path[-1])
+
+
+
+
+
+2.1
+import torch
+import torch.nn as nn
+import torch.optim as optim
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+from sklearn.metrics import accuracy_score
+
+# -------------------------------
+# Load Dataset
+# -------------------------------
+
+data = pd.read_csv("pumpkin_seeds.csv")
+
+X = data.iloc[:, :-1].values
+y = data.iloc[:, -1].values
+
+# -------------------------------
+# Encode Labels
+# -------------------------------
+
+encoder = LabelEncoder()
+y = encoder.fit_transform(y)
+
+# -------------------------------
+# Feature Scaling
+# -------------------------------
+
+scaler = StandardScaler()
+X = scaler.fit_transform(X)
+
+# -------------------------------
+# Train-Test Split
+# -------------------------------
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+# Convert to tensors
+X_train = torch.tensor(X_train, dtype=torch.float32)
+X_test = torch.tensor(X_test, dtype=torch.float32)
+y_train = torch.tensor(y_train, dtype=torch.long)
+y_test = torch.tensor(y_test, dtype=torch.long)
+
+# -------------------------------
+# Define MLP Model
+# -------------------------------
+
+class MLP(nn.Module):
+    def __init__(self):
+        super(MLP, self).__init__()
+        self.fc1 = nn.Linear(X_train.shape[1], 32)
+        self.fc2 = nn.Linear(32, 16)
+        self.fc3 = nn.Linear(16, 2)
+        self.relu = nn.ReLU()
+
+    def forward(self, x):
+        x = self.relu(self.fc1(x))
+        x = self.relu(self.fc2(x))
+        x = self.fc3(x)
+        return x
+
+model = MLP()
+
+# -------------------------------
+# Loss and Optimizer
+# -------------------------------
+
+criterion = nn.CrossEntropyLoss()
+optimizer = optim.Adam(model.parameters(), lr=0.001)
+
+# -------------------------------
+# Training Loop
+# -------------------------------
+
+epochs = 100
+
+for epoch in range(epochs):
+    optimizer.zero_grad()
+    outputs = model(X_train)
+    loss = criterion(outputs, y_train)
+    loss.backward()
+    optimizer.step()
+
+    if (epoch + 1) % 10 == 0:
+        print(f"Epoch [{epoch+1}/{epochs}], Loss: {loss.item():.4f}")
+
+# -------------------------------
+# Model Evaluation
+# -------------------------------
+
+with torch.no_grad():
+    outputs = model(X_test)
+    _, predicted = torch.max(outputs, 1)
+    accuracy = accuracy_score(y_test, predicted)
+
+print("\nTest Accuracy:", accuracy * 100, "%")
+
+
+
+
+
+
+2.2
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense
+from tensorflow.keras.optimizers import Adam
+
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+from sklearn.metrics import accuracy_score
+
+data = pd.read_csv("pumpkin_seeds.csv")
+
+X = data.iloc[:, :-1].values
+y = data.iloc[:, -1].values
+
+encoder = LabelEncoder()
+y = encoder.fit_transform(y)
+
+scaler = StandardScaler()
+X = scaler.fit_transform(X)
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+model = Sequential()
+
+model.add(Dense(32, activation='relu', input_shape=(X_train.shape[1],)))
+model.add(Dense(16, activation='relu'))
+model.add(Dense(1, activation='sigmoid'))
+
+model.compile(
+    optimizer=Adam(learning_rate=0.001),
+    loss='binary_crossentropy',
+    metrics=['accuracy']
+)
+
+history = model.fit(
+    X_train, y_train,
+    epochs=100,
+    batch_size=16,
+    verbose=1
+)
+
+y_pred = model.predict(X_test)
+y_pred = (y_pred > 0.5).astype(int)
+
+accuracy = accuracy_score(y_test, y_pred)
+print("Test Accuracy:", accuracy * 100, "%")
